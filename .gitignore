@@ -1,0 +1,17 @@
+data/
+raw/
+private/
+outputs/
+.agents/
+.codex/
+__pycache__/
+**/__pycache__/
+*.pyc
+.venv/
+.env
+examples/sanitized/*
+!examples/sanitized/.gitkeep
+*.zip
+*.rar
+*.7z
+.DS_Store
