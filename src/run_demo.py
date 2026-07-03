@@ -5,7 +5,14 @@ from __future__ import annotations
 import csv
 from pathlib import Path
 
-from .config import FIGURES_DIR, SANITIZED_DIR, SYNTHETIC_DIR, TABLES_DIR
+from .config import (
+    FIGURES_DIR,
+    SANITIZED_DIR,
+    SYNTHETIC_DIR,
+    SYNTHETIC_TARGET_WIDTH_PX,
+    SYNTHETIC_TOLERANCE_PX,
+    TABLES_DIR,
+)
 from .layer_consistency import analyze_layer_image, summarize_for_csv
 from .synthetic_data import generate_synthetic_dataset
 from .visualization import save_all_visualizations
@@ -32,7 +39,13 @@ def main() -> None:
     generated = generate_synthetic_dataset(SYNTHETIC_DIR)
     results = []
     for item in generated:
-        result = analyze_layer_image(Path(item["path"]), item["case_id"], item["label"])
+        result = analyze_layer_image(
+            Path(item["path"]),
+            item["case_id"],
+            item["label"],
+            target_width_px=SYNTHETIC_TARGET_WIDTH_PX,
+            tolerance_px=SYNTHETIC_TOLERANCE_PX,
+        )
         results.append(result)
 
     figure_paths = save_all_visualizations(results, FIGURES_DIR)

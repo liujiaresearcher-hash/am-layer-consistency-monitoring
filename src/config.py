@@ -42,10 +42,9 @@ SYNTHETIC_CASES = (
     },
 )
 
-DEMO_SCORE_LIMITS = {
-    "width_cv_reference": 0.20,
-    "gap_ratio_reference": 0.12,
-    "centerline_deviation_reference_px": 24.0,
-}
+SYNTHETIC_TARGET_WIDTH_PX = 77.0
+SYNTHETIC_TOLERANCE_PX = 18.0
+PROCESS_CONSISTENCY_WINDOW_SIZE = 25
+PROCESS_CONSISTENCY_CONTROL_LIMIT_K = 3.0
 
 MATERIAL_THRESHOLD_GRAY = 185

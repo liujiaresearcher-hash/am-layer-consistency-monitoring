@@ -8,7 +8,7 @@ This v0.1 demo is a small image-processing pipeline for synthetic additive-manuf
 2. Image preprocessing
 3. Layer region extraction
 4. Width and continuity metric calculation
-5. Consistency summary
+5. Process consistency index calculation
 6. Visualization
 
 ## Synthetic Image Generation
@@ -25,11 +25,15 @@ The extracted mask is a simple foreground/background representation of the synth
 
 ## Metric Calculation
 
-`src/layer_consistency.py` estimates a layer width profile column by column. It then calculates mean width, width standard deviation, coefficient of variation, gap/discontinuity ratio, centerline deviation, and a simplified consistency score.
+`src/layer_consistency.py` estimates a layer width profile column by column. It then calculates mean width, width standard deviation, coefficient of variation, gap/discontinuity ratio, and centerline deviation.
 
-## Consistency Summary
+## Process Consistency Index
 
-The score combines width variation, continuity, and centerline deviation with demo-only reference values. These values are not engineering acceptance criteria.
+`src/process_consistency.py` computes the process consistency index from local width samples using sliding-window mean and standard deviation, control-chart abnormal ratio, process capability index Cpk, and out-of-window risk.
+
+For synthetic examples, the control-chart baseline is approximated from the known target width and tolerance as a transparent demo assumption. For custom images without target width and tolerance, the full process consistency index is left unavailable and only descriptive pixel-width metrics are reported.
+
+This public implementation covers only an image-derived geometric indicator and is not a calibrated engineering acceptance criterion.
 
 ## Visualization
 

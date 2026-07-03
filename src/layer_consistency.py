@@ -6,8 +6,9 @@ from pathlib import Path
 
 import numpy as np
 
-from .config import DEMO_SCORE_LIMITS
+from .config import PROCESS_CONSISTENCY_CONTROL_LIMIT_K, PROCESS_CONSISTENCY_WINDOW_SIZE
 from .preprocessing import extract_layer_mask, load_rgb_image
+from .process_consistency import compute_process_consistency_index
 
 
 def _layer_profile(mask: np.ndarray) -> dict[str, np.ndarray | int]:
@@ -67,24 +68,18 @@ def _centerline_deviation(x_values: np.ndarray, centers: np.ndarray) -> float:
     return float(np.sqrt(np.mean(residuals**2)))
 
 
-def _consistency_score(width_cv: float, gap_ratio: float, centerline_deviation: float) -> float:
-    width_ref = DEMO_SCORE_LIMITS["width_cv_reference"]
-    gap_ref = DEMO_SCORE_LIMITS["gap_ratio_reference"]
-    center_ref = DEMO_SCORE_LIMITS["centerline_deviation_reference_px"]
-
-    width_component = max(0.0, 1.0 - width_cv / width_ref) if np.isfinite(width_cv) else 0.0
-    gap_component = max(0.0, 1.0 - gap_ratio / gap_ref) if np.isfinite(gap_ratio) else 0.0
-    center_component = (
-        max(0.0, 1.0 - centerline_deviation / center_ref)
-        if np.isfinite(centerline_deviation)
-        else 0.0
-    )
-
-    score = 100.0 * (0.50 * width_component + 0.35 * gap_component + 0.15 * center_component)
-    return float(np.clip(score, 0.0, 100.0))
-
-
-def analyze_layer_image(path: Path, case_id: str, label: str) -> dict:
+def analyze_layer_image(
+    path: Path,
+    case_id: str,
+    label: str,
+    *,
+    target_width_px: float | None = None,
+    tolerance_px: float | None = None,
+    baseline_mean_px: float | None = None,
+    baseline_std_px: float | None = None,
+    sliding_window_size: int = PROCESS_CONSISTENCY_WINDOW_SIZE,
+    control_limit_k: float = PROCESS_CONSISTENCY_CONTROL_LIMIT_K,
+) -> dict:
     """Analyze one synthetic layer image."""
 
     image = load_rgb_image(path)
@@ -110,9 +105,17 @@ def analyze_layer_image(path: Path, case_id: str, label: str) -> dict:
     gap_columns = profile["gap_columns"][domain]
     gap_ratio = float(np.mean(gap_columns)) if gap_columns.size else float("nan")
     centerline_deviation = _centerline_deviation(x_values, centers)
-    score = _consistency_score(width_cv, gap_ratio, centerline_deviation)
+    process_metrics = compute_process_consistency_index(
+        widths,
+        target_width_px=target_width_px,
+        tolerance_px=tolerance_px,
+        baseline_mean_px=baseline_mean_px,
+        baseline_std_px=baseline_std_px,
+        sliding_window_size=sliding_window_size,
+        control_limit_k=control_limit_k,
+    )
 
-    return {
+    result = {
         "case_id": case_id,
         "label": label,
         "image_name": path.name,
@@ -126,8 +129,9 @@ def analyze_layer_image(path: Path, case_id: str, label: str) -> dict:
         "width_cv": width_cv,
         "gap_discontinuity_ratio": gap_ratio,
         "centerline_deviation_px": centerline_deviation,
-        "consistency_score": score,
     }
+    result.update(process_metrics)
+    return result
 
 
 def summarize_for_csv(result: dict) -> dict[str, str]:
@@ -143,13 +147,29 @@ def summarize_for_csv(result: dict) -> dict[str, str]:
         "width_cv",
         "gap_discontinuity_ratio",
         "centerline_deviation_px",
-        "consistency_score",
+        "process_consistency_index",
+        "sliding_window_size",
+        "control_abnormal_ratio",
+        "cpk",
+        "out_of_window_ratio",
+        "max_consecutive_out_of_window_ratio",
+        "window_risk",
+        "scoring_components_used",
     )
     row = {}
     for field in fields:
         value = result[field]
-        if isinstance(value, float):
-            row[field] = f"{value:.4f}" if np.isfinite(value) else ""
+        if value is None:
+            row[field] = ""
+        elif isinstance(value, int):
+            row[field] = str(value)
+        elif isinstance(value, float):
+            if np.isposinf(value):
+                row[field] = "inf"
+            elif np.isneginf(value):
+                row[field] = "-inf"
+            else:
+                row[field] = f"{value:.4f}" if np.isfinite(value) else ""
         else:
             row[field] = str(value)
     return row

@@ -21,6 +21,12 @@ def _finite_domain(profile: dict) -> slice:
     return slice(profile["x_min"], profile["x_max"] + 1)
 
 
+def _format_index(value: float | None) -> str:
+    if value is None or not np.isfinite(value):
+        return "N/A"
+    return f"{value:.1f}"
+
+
 def save_synthetic_overlay(results: list[dict], output_path: Path) -> None:
     output_path.parent.mkdir(parents=True, exist_ok=True)
     fig, axes = plt.subplots(2, 2, figsize=(12, 7), constrained_layout=True)
@@ -37,7 +43,11 @@ def save_synthetic_overlay(results: list[dict], output_path: Path) -> None:
         ax.contour(mask, levels=[0.5], colors=["#00A6D6"], linewidths=1.2)
         valid = np.isfinite(centers)
         ax.plot(x_values[valid], centers[valid], color="#F2C14E", linewidth=1.5)
-        ax.set_title(f"{result['label']} | score {result['consistency_score']:.1f}")
+        index_text = _format_index(result.get("process_consistency_index"))
+        ax.set_title(
+            f"{result['label']} | process consistency index {index_text}",
+            fontsize=9,
+        )
         ax.set_axis_off()
 
     fig.suptitle("Synthetic layer overlays", fontsize=14)
@@ -69,7 +79,12 @@ def save_width_profile(results: list[dict], output_path: Path) -> None:
 def save_consistency_summary(results: list[dict], output_path: Path) -> None:
     output_path.parent.mkdir(parents=True, exist_ok=True)
     labels = [result["label"] for result in results]
-    scores = [result["consistency_score"] for result in results]
+    indices = [
+        np.nan
+        if result.get("process_consistency_index") is None
+        else result["process_consistency_index"]
+        for result in results
+    ]
     width_cv = [result["width_cv"] for result in results]
     gaps = [result["gap_discontinuity_ratio"] for result in results]
 
@@ -77,10 +92,10 @@ def save_consistency_summary(results: list[dict], output_path: Path) -> None:
     x_positions = np.arange(len(labels))
     colors = ["#4C78A8", "#F58518", "#54A24B", "#B279A2"]
 
-    axes[0].bar(x_positions, scores, color=colors)
+    axes[0].bar(x_positions, indices, color=colors)
     axes[0].set_ylim(0, 100)
-    axes[0].set_title("Demo consistency score")
-    axes[0].set_ylabel("Score")
+    axes[0].set_title("Process consistency index")
+    axes[0].set_ylabel("Index (0-100)")
 
     axes[1].bar(x_positions, width_cv, color=colors)
     axes[1].set_title("Width coefficient of variation")
