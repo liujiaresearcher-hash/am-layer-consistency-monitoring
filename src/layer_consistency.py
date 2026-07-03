@@ -68,6 +68,26 @@ def _centerline_deviation(x_values: np.ndarray, centers: np.ndarray) -> float:
     return float(np.sqrt(np.mean(residuals**2)))
 
 
+def _max_consecutive_true(values: np.ndarray) -> int:
+    max_run = 0
+    current_run = 0
+    for value in values:
+        if bool(value):
+            current_run += 1
+            max_run = max(max_run, current_run)
+        else:
+            current_run = 0
+    return max_run
+
+
+def _true_segment_count(values: np.ndarray) -> int:
+    if values.size == 0:
+        return 0
+    padded = np.concatenate(([False], values.astype(bool), [False]))
+    starts = padded[1:] & ~padded[:-1]
+    return int(np.sum(starts))
+
+
 def analyze_layer_image(
     path: Path,
     case_id: str,
@@ -104,6 +124,11 @@ def analyze_layer_image(
 
     gap_columns = profile["gap_columns"][domain]
     gap_ratio = float(np.mean(gap_columns)) if gap_columns.size else float("nan")
+    gap_count = _true_segment_count(gap_columns)
+    max_gap_length = _max_consecutive_true(gap_columns)
+    max_consecutive_gap_ratio = (
+        float(max_gap_length / gap_columns.size) if gap_columns.size else float("nan")
+    )
     centerline_deviation = _centerline_deviation(x_values, centers)
     process_metrics = compute_process_consistency_index(
         widths,
@@ -113,6 +138,9 @@ def analyze_layer_image(
         baseline_std_px=baseline_std_px,
         sliding_window_size=sliding_window_size,
         control_limit_k=control_limit_k,
+        discontinuity_ratio=gap_ratio,
+        max_consecutive_gap_ratio=max_consecutive_gap_ratio,
+        gap_count=gap_count,
     )
 
     result = {
@@ -128,6 +156,9 @@ def analyze_layer_image(
         "width_std_px": width_std,
         "width_cv": width_cv,
         "gap_discontinuity_ratio": gap_ratio,
+        "discontinuity_ratio": gap_ratio,
+        "max_consecutive_gap_ratio": max_consecutive_gap_ratio,
+        "gap_count": gap_count,
         "centerline_deviation_px": centerline_deviation,
     }
     result.update(process_metrics)
@@ -146,6 +177,9 @@ def summarize_for_csv(result: dict) -> dict[str, str]:
         "width_std_px",
         "width_cv",
         "gap_discontinuity_ratio",
+        "discontinuity_ratio",
+        "max_consecutive_gap_ratio",
+        "gap_count",
         "centerline_deviation_px",
         "process_consistency_index",
         "sliding_window_size",
@@ -154,6 +188,8 @@ def summarize_for_csv(result: dict) -> dict[str, str]:
         "out_of_window_ratio",
         "max_consecutive_out_of_window_ratio",
         "window_risk",
+        "continuity_score",
+        "critical_defect_cap_applied",
         "scoring_components_used",
     )
     row = {}

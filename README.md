@@ -88,14 +88,16 @@ The analysis calculates simple pixel-space indicators:
 - width standard deviation
 - width coefficient of variation
 - gap/discontinuity ratio
+- maximum consecutive gap ratio
 - layer centerline deviation
+- continuity component, when discontinuity information is available
 - process consistency index, when target width and tolerance are provided
 
 These indicators are for demonstration only and are intentionally not calibrated to any real acceptance standard.
 
 ## Process Consistency Index
 
-For synthetic examples, the process consistency index is a simplified image-geometry implementation of the process stability consistency evaluation logic. It is computed from local width measurements using sliding-window statistics, control-limit exceedance, process capability, and out-of-window risk. It is intended for within-demo comparison and should not be interpreted as a calibrated engineering acceptance value, model performance metric, or validated acceptance grade.
+For synthetic examples, the process consistency index is a simplified image-geometry implementation of the process stability consistency evaluation logic. It is computed from local width measurements using sliding-window statistics, control-limit exceedance, process capability, out-of-window risk, and an explicit continuity/discontinuity component. It is intended for within-demo comparison and should not be interpreted as a calibrated engineering acceptance value, model performance metric, or validated acceptance grade.
 
 The intended full evaluation logic is:
 
@@ -110,6 +112,18 @@ online process data
 ```
 
 In this public demo, the main process indicator is the image-derived local layer/strip width in pixels. Synthetic examples use a known demo target width and tolerance. For custom images, a full process consistency index is not computed unless target width and tolerance are provided; without those values, the demo reports descriptive pixel-width metrics and keeps the judgement as `N/A`.
+
+Because gap or discontinuity defects may indicate severe process instability or structural-quality risk, the demo applies an explicit continuity penalty and a critical-defect cap. This prevents a disconnected layer from receiving a high process consistency index merely because the remaining valid segments have stable local width.
+
+The demo cap rules are configurable demonstration assumptions:
+
+```text
+any discontinuity: cap process consistency index at 70
+discontinuity ratio >= 0.05 or max consecutive gap ratio >= 0.03: cap at 55
+discontinuity ratio >= 0.10 or max consecutive gap ratio >= 0.06: cap at 40
+```
+
+These cap thresholds are not calibrated engineering acceptance criteria.
 
 The public demo currently covers only image-derived geometric indicators. A full process stability evaluation may also include layer height, discontinuity ratio, crack or void indicators, extrusion-rate fluctuation, consistency-grade deviation, and environmental out-of-window duration.
 

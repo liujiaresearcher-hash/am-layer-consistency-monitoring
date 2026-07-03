@@ -25,15 +25,17 @@ The extracted mask is a simple foreground/background representation of the synth
 
 ## Metric Calculation
 
-`src/layer_consistency.py` estimates a layer width profile column by column. It then calculates mean width, width standard deviation, coefficient of variation, gap/discontinuity ratio, and centerline deviation.
+`src/layer_consistency.py` estimates a layer width profile column by column. It then calculates mean width, width standard deviation, coefficient of variation, gap/discontinuity ratio, maximum consecutive gap ratio, gap count, and centerline deviation.
 
 ## Process Consistency Index
 
-`src/process_consistency.py` computes the process consistency index from local width samples using sliding-window mean and standard deviation, control-chart abnormal ratio, process capability index Cpk, and out-of-window risk.
+`src/process_consistency.py` computes the process consistency index from local width samples using sliding-window mean and standard deviation, control-chart abnormal ratio, process capability index Cpk, out-of-window risk, and an explicit continuity/discontinuity component.
 
-For synthetic examples, the control-chart baseline is approximated from the known target width and tolerance as a transparent demo assumption. For custom images without target width and tolerance, the full process consistency index is left unavailable and only descriptive pixel-width metrics are reported.
+For synthetic examples, the control-chart baseline is approximated from the known target width and tolerance as a transparent demo assumption. Gap/discontinuity defects are also treated as critical process defects: the demo applies a continuity penalty and configurable critical-defect caps so that a disconnected strip cannot receive a high process consistency index only because the remaining valid segments have stable local width.
 
-This public implementation covers only an image-derived geometric indicator and is not a calibrated engineering acceptance criterion.
+The cap thresholds are demonstration assumptions, not calibrated engineering acceptance criteria. For custom images without target width, tolerance, and discontinuity information, the full process consistency index is left unavailable and only descriptive pixel-width metrics are reported.
+
+This public implementation covers only image-derived geometric indicators and remains a simplified subset of full process stability consistency evaluation.
 
 ## Visualization
 
